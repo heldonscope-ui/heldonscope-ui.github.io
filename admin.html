@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Админ-панель — портфолио</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238b5cf6'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3E%D0%95%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .admin-body { min-height: 100vh; background: var(--bg); }
+
+  /* ---- login ---- */
+  .auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .auth-card {
+    width: min(430px, 100%);
+    display: grid;
+    gap: 14px;
+    padding: 34px;
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    background: radial-gradient(90% 120% at 100% 0%, rgba(139,92,246,.16), transparent 60%), linear-gradient(160deg, var(--card), var(--bg-soft));
+    box-shadow: var(--shadow);
+  }
+  .auth-badge {
+    width: 46px; height: 46px; border-radius: 13px;
+    display: grid; place-items: center;
+    font-size: 21px; font-weight: 800; color: #fff;
+    background: linear-gradient(140deg, var(--accent), #4c1d95);
+    margin-bottom: 4px;
+  }
+  .auth-card h1 { font-size: 24px; }
+  .auth-sub { color: var(--muted); font-size: 14.5px; margin-bottom: 6px; }
+  .auth-back { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .auth-back:hover { color: var(--accent); }
+  .auth-error { color: #f87171; font-size: 14px; }
+  .btn-block { width: 100%; }
+
+  /* ---- form controls ---- */
+  .field { display: grid; gap: 6px; min-width: 0; }
+  .field > label { font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .field > small { color: var(--muted); font-size: 12.5px; }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .field textarea { resize: vertical; min-height: 84px; line-height: 1.55; }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* ---- panel ---- */
+  .admin-head {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .admin-brand { display: flex; align-items: center; gap: 10px; }
+  .admin-brand strong { display: block; font-size: 15px; line-height: 1.2; }
+  .admin-brand small { color: var(--muted); font-size: 12px; }
+  .admin-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .save-state { font-size: 13px; color: var(--muted); margin-right: 4px; }
+  .save-state.dirty { color: #fbbf24; }
+  .save-state.saved { color: #4ade80; }
+
+  .tabs {
+    position: sticky; top: 68px; z-index: 15;
+    display: flex; gap: 4px; overflow-x: auto;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .tabs button {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .18s, color .18s, border-color .18s;
+  }
+  .tabs button:hover { color: var(--text); background: var(--card-2); }
+  .tabs button[aria-selected="true"] {
+    color: var(--text);
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  .admin-main { max-width: 1080px; margin: 0 auto; padding: 24px 24px 80px; }
+
+  .notice {
+    display: flex; gap: 10px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+    background: var(--accent-soft);
+    font-size: 13.8px;
+    color: var(--muted);
+  }
+  .notice strong { color: var(--text); }
+  .notice code { color: var(--text); background: rgba(0,0,0,.25); padding: 1px 6px; border-radius: 5px; font-size: 12.5px; }
+
+  .card {
+    padding: 22px;
+    margin-bottom: 18px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+  .card > h2 { font-size: 17px; margin-bottom: 16px; }
+  .card > h2 + p.card-sub { margin-top: -10px; }
+  .card-sub { color: var(--muted); font-size: 13.5px; margin-bottom: 14px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid .wide { grid-column: 1 / -1; }
+
+  .row-card {
+    padding: 14px;
+    margin-bottom: 12px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+  }
+  .row-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .row-head span { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
+  .mini {
+    width: 28px; height: 28px; border-radius: 8px;
+    display: grid; place-items: center;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    font-size: 16px; line-height: 1;
+    color: var(--muted);
+  }
+  .mini:hover { color: #f87171; border-color: #f87171; }
+  .add-btn { margin-top: 4px; }
+
+  .admin-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    max-width: 1080px; margin: 0 auto; padding: 0 24px 40px;
+    font-size: 13px; color: var(--muted);
+  }
+  .linklike { background: none; border: 0; padding: 0; color: var(--muted); cursor: pointer; text-decoration: underline; font-size: 13px; }
+  .linklike:hover { color: var(--text); }
+
+  .json-area { width: 100%; min-height: 60vh; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; line-height: 1.6; }
+  .json-msg { font-size: 13.5px; margin-top: 10px; }
+  .json-msg.ok { color: #4ade80; }
+  .json-msg.err { color: #f87171; }
+
+  @media (max-width: 760px) {
+    .admin-head { padding: 12px 16px; }
+    .tabs { top: 116px; padding: 8px 16px; }
+    .admin-main { padding: 18px 16px 60px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .save-state { order: 9; width: 100%; }
+  }
+</style>
+</head>
+<body class="admin-body">
+
+<!-- ---------- login ---------- -->
+<section class="auth-wrap" id="login-view">
+  <form class="auth-card" id="login-form" novalidate>
+    <div class="auth-badge">Е</div>
+    <h1>Админ-панель</h1>
+    <p class="auth-sub">Вход для редактирования портфолио</p>
+
+    <div class="field">
+      <label for="login-user">Логин</label>
+      <input id="login-user" name="username" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="login-pass">Пароль</label>
+      <input id="login-pass" name="password" type="password" autocomplete="current-password" required>
+    </div>
+
+    <button class="btn btn-primary btn-block" type="submit" id="login-submit">Войти</button>
+    <p class="auth-error" id="login-error" role="alert" hidden></p>
+    <a class="auth-back" href="index.html">← Вернуться на сайт</a>
+  </form>
+</section>
+
+<!-- ---------- panel ---------- -->
+<div id="panel-view" hidden>
+  <header class="admin-head">
+    <div class="admin-brand">
+      <span class="logo-mark">Е</span>
+      <div><strong>Админ-панель</strong><small>портфолио и резюме</small></div>
+    </div>
+    <div class="admin-actions">
+      <span class="save-state" id="save-state">Без изменений</span>
+      <button class="btn btn-primary btn-small" id="btn-save" type="button">Сохранить</button>
+      <button class="btn btn-ghost btn-small" id="btn-export" type="button">Скачать data.js</button>
+      <label class="btn btn-ghost btn-small" for="import-file">Импорт</label>
+      <input id="import-file" type="file" accept=".js,.json,application/json,text/javascript" hidden>
+      <a class="btn btn-ghost btn-small" href="index.html" target="_blank" rel="noopener">Сайт ↗</a>
+      <button class="btn btn-ghost btn-small" id="btn-logout" type="button">Выйти</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Разделы редактора"></nav>
+
+  <main class="admin-main">
+    <div class="notice">
+      <span aria-hidden="true">ℹ️</span>
+      <span><strong>Как это работает.</strong> «Сохранить» — правки сразу видны в этом браузере.
+      Чтобы их увидели все посетители, откройте вкладку <b>«Публикация»</b> и нажмите «Опубликовать на сайте» —
+      сайт обновится примерно через минуту.</span>
+    </div>
+    <div id="editor"></div>
+  </main>
+
+  <footer class="admin-foot">
+    <span>Логин: <b>ilya</b></span>
+    <button class="linklike" id="btn-reset" type="button">Сбросить локальные правки</button>
+  </footer>
+</div>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var STORE_KEY = "eva-portfolio-data";
+  var SESSION_KEY = "eva-admin-ok";
+  var ADMIN_USER = "ilya";
+  var PASS_HASH = "e88e0220b4642c24a665aacedc851b1f7c4547dc6ae6695b6d9a436d8c3ebabd";
+  var BASE = window.SITE_DATA || {};
+
+  var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  /* ---------------- state ---------------- */
+  var data = (function () {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var saved = JSON.parse(raw);
+        var out = clone(BASE);
+        Object.keys(saved).forEach(function (k) {
+          if (saved[k] !== null && saved[k] !== undefined) out[k] = saved[k];
+        });
+        return out;
+      }
+    } catch (e) { /* ignore broken storage */ }
+    return clone(BASE);
+  })();
+
+  var dirty = false;
+  var currentTab = "profile";
+
+  function setStatus(text, cls) {
+    var el = $("#save-state");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "save-state" + (cls ? " " + cls : "");
+  }
+
+  function markDirty() {
+    if (!dirty) {
+      dirty = true;
+      setStatus("Есть несохранённые правки", "dirty");
+    }
+  }
+
+  /* ---------------- path helpers ---------------- */
+  function setPath(path, value) {
+    var parts = path.split(".");
+    var obj = data;
+    for (var i = 0; i < parts.length - 1; i++) {
+      var k = parts[i];
+      if (obj[k] == null) obj[k] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+      obj = obj[k];
+    }
+    obj[parts[parts.length - 1]] = value;
+    markDirty();
+  }
+
+  function getPath(path) {
+    return path.split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, data);
+  }
+
+  /* ---------------- html builders ---------------- */
+  function field(label, path, value, opts) {
+    opts = opts || {};
+    var id = "f-" + path.replace(/[.]/g, "-");
+    var control;
+    if (opts.textarea) {
+      control = '<textarea id="' + id + '" data-path="' + path + '" rows="' + (opts.rows || 4) + '"' +
+        (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") + ">" + esc(value) + "</textarea>";
+    } else {
+      control = '<input id="' + id + '" data-path="' + path + '" type="' + (opts.type || "text") + '" value="' + esc(value) + '"' +
+        (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") + ">";
+    }
+    return '<div class="field' + (opts.wide ? " wide" : "") + '">' +
+      '<label for="' + id + '">' + esc(label) + "</label>" + control +
+      (opts.hint ? "<small>" + esc(opts.hint) + "</small>" : "") +
+      "</div>";
+  }
+
+  function rowsEditor(items, pathPrefix, fields, addAction, removeAction, addLabel, sub) {
+    var html = (items || []).map(function (item, i) {
+      var inner = fields.map(function (f) {
+        return field(f.label, pathPrefix + "." + i + "." + f.key, item[f.key], f);
+      }).join("");
+      return '<div class="row-card">' +
+        '<div class="row-head"><span>' + esc(sub || "Запись") + " " + (i + 1) + "</span>" +
+        '<button type="button" class="mini" data-action="' + removeAction + '" data-index="' + i + '" aria-label="Удалить">×</button></div>' +
+        '<div class="form-grid">' + inner + "</div></div>";
+    }).join("");
+    return html + '<button type="button" class="btn btn-ghost btn-small add-btn" data-action="' + addAction + '">+ ' + esc(addLabel) + "</button>";
+  }
+
+  /* ---------------- tabs ---------------- */
+  var TABS = [
+    { id: "profile", label: "Профиль" },
+    { id: "content", label: "Обо мне" },
+    { id: "skills", label: "Навыки" },
+    { id: "projects", label: "Проекты" },
+    { id: "experience", label: "Опыт" },
+    { id: "education", label: "Образование" },
+    { id: "publish", label: "Публикация" },
+    { id: "json", label: "JSON" }
+  ];
+
+  function renderTabs() {
+    $("#tabs").innerHTML = TABS.map(function (t) {
+      return '<button type="button" role="tab" data-tab="' + t.id + '" aria-selected="' +
+        (t.id === currentTab ? "true" : "false") + '">' + esc(t.label) + "</button>";
+    }).join("");
+  }
+
+  /* ---------------- views ---------------- */
+  function viewProfile() {
+    var p = data.profile || {};
+    return '<div class="card"><h2>Профиль</h2>' +
+      '<div class="form-grid">' +
+      field("Имя", "profile.name", p.name) +
+      field("Роль / должность", "profile.role", p.role) +
+      field("Слоган", "profile.tagline", p.tagline, { wide: true }) +
+      field("Статус или город", "profile.location", p.location, { wide: true }) +
+      field("Email", "profile.email", p.email, { type: "email" }) +
+      field("Telegram (ник)", "profile.telegram", p.telegram) +
+      field("Ссылка Telegram", "profile.telegramUrl", p.telegramUrl) +
+      field("GitHub (подпись)", "profile.github", p.github) +
+      field("Ссылка GitHub", "profile.githubUrl", p.githubUrl) +
+      field("Файл резюме", "profile.resumeFile", p.resumeFile, { hint: "Например resume.html или resume.pdf" }) +
+      "</div></div>";
+  }
+
+  function viewContent() {
+    var p = data.profile || {};
+    var aboutText = (p.about || []).join("\n\n");
+    return '<div class="card"><h2>Обо мне</h2>' +
+      '<p class="card-sub">Абзацы разделяйте пустой строкой.</p>' +
+      '<div class="form-grid"><div class="field wide"><label for="about-area">Текст</label>' +
+      '<textarea id="about-area" data-special="about" rows="8">' + esc(aboutText) + "</textarea></div></div></div>" +
+
+      '<div class="card"><h2>Цифры (статистика)</h2>' +
+      rowsEditor(data.stats, "stats", [
+        { label: "Значение", key: "value" },
+        { label: "Подпись", key: "label" }
+      ], "add-stat", "remove-stat", "Добавить цифру", "Пункт") + "</div>" +
+
+      '<div class="card"><h2>Факты</h2>' +
+      rowsEditor(data.facts, "facts", [
+        { label: "Название", key: "label" },
+        { label: "Значение", key: "value" }
+      ], "add-fact", "remove-fact", "Добавить факт", "Пункт") + "</div>";
+  }
+
+  function viewSkills() {
+    return '<div class="card"><h2>Навыки</h2>' +
+      '<p class="card-sub">Через запятую или с новой строки.</p>' +
+      '<div class="field"><label for="skills-area">Список навыков</label>' +
+      '<textarea id="skills-area" data-special="skills" rows="8">' + esc((data.skills || []).join(", ")) + "</textarea></div></div>";
+  }
+
+  function viewProjects() {
+    return '<div class="card"><h2>Проекты</h2>' +
+      rowsEditor(data.projects, "projects", [
+        { label: "Название", key: "title", wide: true },
+        { label: "Описание", key: "description", textarea: true, rows: 3, wide: true },
+        { label: "Теги (через запятую)", key: "tags" },
+        { label: "Ссылка", key: "link", placeholder: "https://…" }
+      ], "add-project", "remove-project", "Добавить проект", "Проект") + "</div>";
+  }
+
+  function viewExperience() {
+    return '<div class="card"><h2>Опыт работы</h2>' +
+      rowsEditor(data.experience, "experience", [
+        { label: "Период", key: "period" },
+        { label: "Должность", key: "title" },
+        { label: "Компания", key: "company" },
+        { label: "Описание", key: "description", textarea: true, rows: 2 }
+      ], "add-exp", "remove-exp", "Добавить место работы", "Место") + "</div>";
+  }
+
+  function viewEducation() {
+    return '<div class="card"><h2>Образование</h2>' +
+      rowsEditor(data.education, "education", [
+        { label: "Период", key: "period" },
+        { label: "Специальность / курс", key: "title" },
+        { label: "Учебное заведение", key: "company" },
+        { label: "Описание", key: "description", textarea: true, rows: 2 }
+      ], "add-edu", "remove-edu", "Добавить образование", "Пункт") + "</div>";
+  }
+
+  function viewJson() {
+    return '<div class="card"><h2>JSON</h2>' +
+      '<p class="card-sub">Полные данные сайта. Можно править вручную и применить.</p>' +
+      '<div class="field"><textarea id="json-area" class="json-area" spellcheck="false">' +
+      esc(JSON.stringify(data, null, 2)) + "</textarea></div>" +
+      '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">' +
+      '<button class="btn btn-primary btn-small" id="btn-json-apply" type="button">Применить JSON</button>' +
+      '<span class="json-msg" id="json-msg"></span></div></div>';
+  }
+
+  /* ---------------- GitHub publish ---------------- */
+  var GH_KEY = "ilya-gh-config";
+  var SITE_CONFIG = window.SITE_CONFIG || {};
+  var GH_DEFAULT = (SITE_CONFIG.github || {});
+
+  function val(id) {
+    var el = document.getElementById(id);
+    return el ? el.value.trim() : "";
+  }
+
+  function ghGet() {
+    var base = {
+      owner: GH_DEFAULT.owner || "",
+      repo: GH_DEFAULT.repo || "",
+      branch: GH_DEFAULT.branch || "main",
+      token: ""
+    };
+    try {
+      var raw = localStorage.getItem(GH_KEY);
+      if (!raw) return base;
+      var cfg = JSON.parse(raw) || {};
+      if (cfg.owner) base.owner = cfg.owner;
+      if (cfg.repo) base.repo = cfg.repo;
+      if (cfg.branch) base.branch = cfg.branch;
+      if (cfg.token) base.token = cfg.token;
+      if (cfg.lastPublish) base.lastPublish = cfg.lastPublish;
+      return base;
+    } catch (e) {
+      return base;
+    }
+  }
+
+  function ghSave(cfg) {
+    localStorage.setItem(GH_KEY, JSON.stringify(cfg));
+  }
+
+  function ghMsg(id, text, ok) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = "json-msg " + (ok ? "ok" : "err");
+  }
+
+  function ghInput(label, id, value, opts) {
+    opts = opts || {};
+    return '<div class="field' + (opts.wide ? " wide" : "") + '"><label for="' + id + '">' + esc(label) + "</label>" +
+      '<input id="' + id + '" type="' + (opts.type || "text") + '" value="' + esc(value || "") + '"' +
+      (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") +
+      (opts.autocomplete ? ' autocomplete="' + esc(opts.autocomplete) + '"' : "") + ">" +
+      (opts.hint ? "<small>" + esc(opts.hint) + "</small>" : "") + "</div>";
+  }
+
+  function viewPublish() {
+    var cfg = ghGet();
+    var connected = !!(cfg.owner && cfg.repo && cfg.token);
+    var last = cfg.lastPublish ? new Date(cfg.lastPublish).toLocaleString("ru-RU") : "";
+
+    return '<div class="card"><h2>Подключение к GitHub</h2>' +
+      '<p class="card-sub">Токен хранится только в этом браузере и отправляется только на api.github.com. ' +
+      'Создайте fine-grained token с доступом к репозиторию и правом <b>Contents: Read and write</b>: ' +
+      '<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</p>' +
+      '<div class="form-grid">' +
+      ghInput("Владелец (логин GitHub)", "gh-owner", cfg.owner, { placeholder: "например ilya" }) +
+      ghInput("Репозиторий", "gh-repo", cfg.repo, { placeholder: "ilya.github.io" }) +
+      ghInput("Ветка", "gh-branch", cfg.branch || "main") +
+      ghInput("Токен (Contents: Read and write)", "gh-token", cfg.token, {
+        type: "password", autocomplete: "off",
+        hint: "Fine-grained token, выданный только на этот репозиторий"
+      }) +
+      "</div>" +
+      '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center">' +
+      '<button class="btn btn-primary btn-small" id="btn-gh-save" type="button">Сохранить подключение</button>' +
+      '<button class="btn btn-ghost btn-small" id="btn-gh-check" type="button">Проверить доступ</button>' +
+      '<span class="json-msg" id="gh-msg">' + (connected ? "Подключение сохранено" : "Не подключено") + "</span>" +
+      "</div></div>" +
+
+      '<div class="card"><h2>Публикация</h2>' +
+      '<p class="card-sub">Записывает текущие данные в файл <code>data.js</code> репозитория. GitHub Pages пересоберёт сайт примерно за минуту.</p>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<button class="btn btn-primary" id="btn-publish" type="button">Опубликовать на сайте</button>' +
+      '<span class="json-msg" id="publish-msg">' + (last ? "Последняя публикация: " + esc(last) : "") + "</span>" +
+      "</div></div>";
+  }
+
+  function b64utf8(text) {
+    var bytes = new TextEncoder().encode(text);
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function ghApi(cfg, method, path, body) {
+    return fetch("https://api.github.com" + path, {
+      method: method,
+      headers: {
+        "Authorization": "token " + cfg.token,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var json = null;
+        try { json = JSON.parse(t); } catch (e) { /* not json */ }
+        if (!r.ok) throw new Error((json && json.message ? json.message : "HTTP " + r.status) + " (" + r.status + ")");
+        return json;
+      });
+    });
+  }
+
+  function saveGh() {
+    var prev = ghGet();
+    var cfg = {
+      owner: val("gh-owner"),
+      repo: val("gh-repo"),
+      branch: val("gh-branch") || "main",
+      token: val("gh-token"),
+      lastPublish: prev.lastPublish || ""
+    };
+    if (!cfg.owner || !cfg.repo) {
+      ghMsg("gh-msg", "Укажите владельца и репозиторий", false);
+      return;
+    }
+    ghSave(cfg);
+    ghMsg("gh-msg", "Подключение сохранено", true);
+  }
+
+  function checkGh() {
+    var cfg = ghGet();
+    if (!cfg.owner || !cfg.repo || !cfg.token) {
+      ghMsg("gh-msg", "Сначала сохраните подключение", false);
+      return;
+    }
+    ghMsg("gh-msg", "Проверяю…", true);
+    ghApi(cfg, "GET", "/repos/" + cfg.owner + "/" + cfg.repo).then(function (repo) {
+      ghMsg("gh-msg", "Доступ есть: " + repo.full_name + (repo.private ? " (приватный)" : " (публичный)"), true);
+    }).catch(function (e) {
+      ghMsg("gh-msg", "Ошибка: " + e.message, false);
+    });
+  }
+
+  function publishGh() {
+    var cfg = ghGet();
+    if (!cfg.owner || !cfg.repo || !cfg.token) {
+      ghMsg("publish-msg", "Сначала сохраните подключение выше", false);
+      return;
+    }
+    var btn = document.getElementById("btn-publish");
+    if (btn) btn.disabled = true;
+    ghMsg("publish-msg", "Публикую…", true);
+
+    var path = "/repos/" + cfg.owner + "/" + cfg.repo + "/contents/data.js";
+    var branch = cfg.branch || "main";
+    var content = "window.SITE_DATA = " + JSON.stringify(data, null, 2) + ";\n";
+
+    ghApi(cfg, "GET", path + "?ref=" + encodeURIComponent(branch))
+      .then(function (file) { return file && file.sha ? file.sha : null; })
+      .catch(function () { return null; })
+      .then(function (sha) {
+        var body = {
+          message: "Update portfolio content " + new Date().toISOString().slice(0, 19).replace("T", " "),
+          content: b64utf8(content),
+          branch: branch
+        };
+        if (sha) body.sha = sha;
+        return ghApi(cfg, "PUT", path, body);
+      })
+      .then(function () {
+        cfg.lastPublish = new Date().toISOString();
+        ghSave(cfg);
+        ghMsg("publish-msg", "Готово. Сайт обновится примерно через минуту.", true);
+        dirty = false;
+        setStatus("Опубликовано", "saved");
+      })
+      .catch(function (e) {
+        ghMsg("publish-msg", "Не удалось опубликовать: " + e.message, false);
+      })
+      .then(function () {
+        if (btn) btn.disabled = false;
+      });
+  }
+
+  var VIEWS = {
+    profile: viewProfile,
+    content: viewContent,
+    skills: viewSkills,
+    projects: viewProjects,
+    experience: viewExperience,
+    education: viewEducation,
+    publish: viewPublish,
+    json: viewJson
+  };
+
+  function renderEditor() {
+    $("#editor").innerHTML = VIEWS[currentTab]();
+    renderTabs();
+  }
+
+  /* ---------------- actions ---------------- */
+  var ADD = {
+    "add-project": function () { data.projects = data.projects || []; data.projects.push({ title: "Новый проект", description: "", tags: [], link: "#" }); },
+    "add-stat": function () { data.stats = data.stats || []; data.stats.push({ value: "", label: "" }); },
+    "add-fact": function () { data.facts = data.facts || []; data.facts.push({ label: "", value: "" }); },
+    "add-exp": function () { data.experience = data.experience || []; data.experience.push({ period: "", title: "", company: "", description: "" }); },
+    "add-edu": function () { data.education = data.education || []; data.education.push({ period: "", title: "", company: "", description: "" }); }
+  };
+  var REMOVE = {
+    "remove-project": "projects", "remove-stat": "stats", "remove-fact": "facts",
+    "remove-exp": "experience", "remove-edu": "education"
+  };
+
+  function bindEditor() {
+    var editor = $("#editor");
+
+    editor.addEventListener("input", function (e) {
+      var t = e.target;
+      if (t.dataset && t.dataset.path) {
+        setPath(t.dataset.path, t.value);
+        return;
+      }
+      if (t.dataset && t.dataset.special === "about") {
+        data.profile = data.profile || {};
+        data.profile.about = t.value.split(/\n\s*\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        markDirty();
+        return;
+      }
+      if (t.dataset && t.dataset.special === "skills") {
+        data.skills = t.value.split(/[,\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
+        markDirty();
+      }
+    });
+
+    editor.addEventListener("change", function (e) {
+      var t = e.target;
+      if (t.dataset && t.dataset.key === "tags" ) return;
+    });
+
+    editor.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-action], #btn-json-apply, #btn-gh-save, #btn-gh-check, #btn-publish");
+      if (!btn) return;
+
+      if (btn.id === "btn-gh-save") { saveGh(); return; }
+      if (btn.id === "btn-gh-check") { checkGh(); return; }
+      if (btn.id === "btn-publish") { publishGh(); return; }
+
+      if (btn.id === "btn-json-apply") {
+        var msg = $("#json-msg");
+        try {
+          var parsed = JSON.parse($("#json-area").value);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Ожидается объект");
+          data = parsed;
+          dirty = true;
+          msg.textContent = "JSON применён. Не забудьте сохранить.";
+          msg.className = "json-msg ok";
+          renderEditor();
+          setStatus("Есть несохранённые правки", "dirty");
+        } catch (err) {
+          msg.textContent = "Ошибка JSON: " + err.message;
+          msg.className = "json-msg err";
+        }
+        return;
+      }
+
+      var action = btn.dataset.action;
+      if (ADD[action]) {
+        ADD[action]();
+        markDirty();
+        renderEditor();
+        return;
+      }
+      if (REMOVE[action] != null) {
+        var list = data[REMOVE[action]] || [];
+        var idx = parseInt(btn.dataset.index, 10);
+        list.splice(idx, 1);
+        markDirty();
+        renderEditor();
+      }
+    });
+  }
+
+  /* ---------------- save / export / import ---------------- */
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      dirty = false;
+      var t = new Date();
+      setStatus("Сохранено в " + t.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }), "saved");
+    } catch (e) {
+      setStatus("Не удалось сохранить в браузере", "dirty");
+    }
+  }
+
+  function exportData() {
+    var text = "window.SITE_DATA = " + JSON.stringify(data, null, 2) + ";\n";
+    var blob = new Blob([text], { type: "text/javascript;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "data.js";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  function importData(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var text = String(reader.result || "");
+        var start = text.indexOf("{");
+        var end = text.lastIndexOf("}");
+        if (start < 0 || end <= start) throw new Error("не найден JSON");
+        var parsed = JSON.parse(text.slice(start, end + 1));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("ожидается объект");
+        data = parsed;
+        dirty = true;
+        renderEditor();
+        setStatus("Импортировано. Не забудьте сохранить.", "dirty");
+      } catch (err) {
+        alert("Не удалось прочитать файл: " + err.message);
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  /* ---------------- auth ---------------- */
+  function sha256Hex(text) {
+    var enc = new TextEncoder().encode(text);
+    return crypto.subtle.digest("SHA-256", enc).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+
+  var panelBound = false;
+
+  function showPanel() {
+    $("#login-view").hidden = true;
+    $("#panel-view").hidden = false;
+    renderEditor();
+    setStatus("Без изменений");
+    if (!panelBound) {
+      bindPanel();
+      panelBound = true;
+    }
+  }
+
+  function initLogin() {
+    var form = $("#login-form");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("#login-error");
+      err.hidden = true;
+
+      if (!window.crypto || !crypto.subtle) {
+        err.textContent = "Браузер не даёт проверить пароль на этом адресе. Откройте панель по адресу сайта (https).";
+        err.hidden = false;
+        return;
+      }
+
+      var user = $("#login-user").value.trim();
+      var pass = $("#login-pass").value;
+
+      sha256Hex(pass).then(function (hash) {
+        if (user.toLowerCase() === ADMIN_USER && hash === PASS_HASH) {
+          sessionStorage.setItem(SESSION_KEY, "1");
+          showPanel();
+        } else {
+          err.textContent = "Неверный логин или пароль";
+          err.hidden = false;
+          $("#login-pass").value = "";
+          $("#login-pass").focus();
+        }
+      }).catch(function () {
+        err.textContent = "Ошибка проверки пароля";
+        err.hidden = false;
+      });
+    });
+  }
+
+  function bindPanel() {
+    $("#btn-save").addEventListener("click", save);
+    $("#btn-export").addEventListener("click", exportData);
+    $("#import-file").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) importData(f);
+      e.target.value = "";
+    });
+    $("#btn-logout").addEventListener("click", function () {
+      sessionStorage.removeItem(SESSION_KEY);
+      location.reload();
+    });
+    $("#btn-reset").addEventListener("click", function () {
+      if (!confirm("Удалить локальные правки и вернуть данные, опубликованные на сайте?")) return;
+      localStorage.removeItem(STORE_KEY);
+      location.reload();
+    });
+    $("#tabs").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tab]");
+      if (!b) return;
+      currentTab = b.dataset.tab;
+      renderEditor();
+    });
+    window.addEventListener("beforeunload", function (e) {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
+    bindEditor();
+  }
+
+  // boot
+  if (sessionStorage.getItem(SESSION_KEY) === "1") {
+    showPanel();
+  } else {
+    initLogin();
+  }
+})();
+</script>
+</body>
+</html>
