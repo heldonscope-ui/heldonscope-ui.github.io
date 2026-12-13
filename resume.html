@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Резюме — Илья</title>
+<meta name="description" content="Резюме Ильи — разработчик интерфейсов. Опыт, навыки, проекты.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238b5cf6'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3E%D0%95%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0d12; --card: #141822; --border: #232a38;
+    --text: #e7e9ee; --muted: #98a1b2; --accent: #8b5cf6;
+    --accent-soft: rgba(139,92,246,.14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px 80px;
+    background: var(--bg); color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  .sheet {
+    max-width: 860px; margin: 0 auto; padding: 44px clamp(22px, 5vw, 52px);
+    background: linear-gradient(170deg, var(--card), #0f1219);
+    border: 1px solid var(--border); border-radius: 22px;
+    box-shadow: 0 30px 70px -30px rgba(0,0,0,.85);
+  }
+  header { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+  .who { display: flex; align-items: center; gap: 16px; }
+  .ava { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; font-size: 27px; font-weight: 800; color: #fff; background: linear-gradient(140deg, var(--accent), #4c1d95); }
+  h1 { font-size: 30px; margin: 0; letter-spacing: -.03em; line-height: 1.1; }
+  .role { color: var(--accent); font-weight: 600; font-size: 14.5px; letter-spacing: .04em; text-transform: uppercase; }
+  .contact { display: grid; gap: 4px; font-size: 14px; text-align: right; }
+  .contact a { color: var(--muted); text-decoration: none; }
+  .contact a:hover { color: var(--accent); }
+  section { padding-top: 26px; }
+  h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .16em; color: var(--accent); margin: 0 0 12px; }
+  p { margin: 0 0 10px; color: var(--muted); }
+  .lead { color: var(--text); }
+  .skills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .skills span { font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--accent-soft); }
+  .item { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 10px 0; }
+  .item + .item { border-top: 1px solid var(--border); }
+  .period { font-size: 12.5px; color: var(--muted); font-weight: 600; letter-spacing: .03em; padding-top: 3px; }
+  .item h3 { font-size: 16px; margin: 0; }
+  .item .org { font-size: 13.5px; color: var(--accent); font-weight: 500; }
+  .item p { font-size: 14px; margin: 4px 0 0; }
+  .actions { max-width: 860px; margin: 0 auto 18px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 11px; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: #171c27; }
+  .btn-primary { background: linear-gradient(120deg, var(--accent), #7c3aed); border-color: transparent; color: #fff; }
+  footer { max-width: 860px; margin: 18px auto 0; font-size: 13px; color: var(--muted); text-align: center; }
+  @media (max-width: 620px) {
+    body { padding: 20px 12px 60px; }
+    .sheet { padding: 26px 20px; border-radius: 16px; }
+    .contact { text-align: left; }
+    .item { grid-template-columns: 1fr; gap: 4px; }
+  }
+  @media print {
+    @page { margin: 14mm; }
+    body { background: #fff; color: #111; padding: 0; }
+    .sheet { box-shadow: none; border: 0; border-radius: 0; background: #fff; padding: 0; max-width: none; }
+    .actions, footer { display: none; }
+    .role, h2, .item .org { color: #6d28d9; }
+    .contact a, p, .period { color: #333; }
+    .skills span { border-color: #ddd; background: #f5f3ff; }
+    .item + .item { border-color: #e5e5e5; }
+    header { border-color: #ddd; }
+    .ava { background: #6d28d9; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="actions">
+  <a class="btn" href="index.html">← На сайт</a>
+  <button class="btn btn-primary" type="button" onclick="window.print()">Скачать PDF / Печать</button>
+</div>
+
+<main class="sheet">
+  <header>
+    <div class="who">
+      <div class="ava" id="r-ava">И</div>
+      <div>
+        <h1 id="r-name">Илья</h1>
+        <div class="role" id="r-role">Frontend-разработчик</div>
+      </div>
+    </div>
+    <div class="contact" id="r-contact"></div>
+  </header>
+
+  <section>
+    <h2>О себе</h2>
+    <div id="r-about"></div>
+  </section>
+
+  <section>
+    <h2>Навыки</h2>
+    <div class="skills" id="r-skills"></div>
+  </section>
+
+  <section>
+    <h2>Проекты</h2>
+    <div id="r-projects"></div>
+  </section>
+
+  <section>
+    <h2>Опыт работы</h2>
+    <div id="r-experience"></div>
+  </section>
+
+  <section>
+    <h2>Образование</h2>
+    <div id="r-education"></div>
+  </section>
+</main>
+
+<footer>Резюме обновлено <span id="r-date"></span> · <span id="r-site"></span></footer>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var KEY = "eva-portfolio-data";
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  var base = window.SITE_DATA || {};
+  var data = base;
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var saved = JSON.parse(raw);
+      var out = JSON.parse(JSON.stringify(base));
+      Object.keys(saved).forEach(function (k) { if (saved[k] != null) out[k] = saved[k]; });
+      data = out;
+    }
+  } catch (e) {}
+
+  var p = data.profile || {};
+  document.title = "Резюме — " + (p.name || "Илья");
+  $("r-ava").textContent = (p.name || "Е").charAt(0);
+  $("r-name").textContent = p.name || "Илья";
+  $("r-role").textContent = p.role || "";
+
+  var contacts = [];
+  if (p.email) contacts.push('<a href="mailto:' + esc(p.email) + '">' + esc(p.email) + "</a>");
+  if (p.telegram) contacts.push('<a href="' + esc(p.telegramUrl || "#") + '" target="_blank" rel="noopener">' + esc(p.telegram) + "</a>");
+  if (p.github) contacts.push('<a href="' + esc(p.githubUrl || "#") + '" target="_blank" rel="noopener">' + esc(p.github) + "</a>");
+  contacts.push("<span>" + esc(p.location || "") + "</span>");
+  $("r-contact").innerHTML = contacts.join("");
+
+  $("r-about").innerHTML = (p.about || []).map(function (t, i) {
+    return '<p class="' + (i === 0 ? "lead" : "") + '">' + esc(t) + "</p>";
+  }).join("");
+
+  $("r-skills").innerHTML = (data.skills || []).map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("");
+
+  $("r-projects").innerHTML = (data.projects || []).map(function (pr) {
+    return '<div class="item"><div class="period">' + esc((pr.tags || []).join(" · ")) + "</div><div>" +
+      "<h3>" + esc(pr.title) + "</h3><p>" + esc(pr.description) + "</p></div></div>";
+  }).join("");
+
+  function timeline(el, items) {
+    el.innerHTML = (items || []).map(function (it) {
+      return '<div class="item"><div class="period">' + esc(it.period) + "</div><div>" +
+        "<h3>" + esc(it.title) + '</h3><div class="org">' + esc(it.company) + "</div>" +
+        "<p>" + esc(it.description) + "</p></div></div>";
+    }).join("");
+  }
+  timeline($("r-experience"), data.experience);
+  timeline($("r-education"), data.education);
+
+  var d = new Date();
+  $("r-date").textContent = d.toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
+  $("r-site").textContent = location.host || "portfolio";
+})();
+</script>
+</body>
+</html>
