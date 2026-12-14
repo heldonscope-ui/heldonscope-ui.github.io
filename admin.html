@@ -177,7 +177,7 @@
 
 <!-- ---------- login ---------- -->
 <section class="auth-wrap" id="login-view">
-  <form class="auth-card" id="login-form" novalidate>
+  <form class="auth-card" id="login-form" novalidate action="javascript:void(0)">
     <div class="auth-badge">Е</div>
     <h1>Админ-панель</h1>
     <p class="auth-sub">Вход для редактирования портфолио</p>
@@ -766,6 +766,29 @@
   }
 
   /* ---------------- auth ---------------- */
+  function utf8Bytes(str) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+    // fallback for very old browsers
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) { out.push(c); }
+      else if (c < 0x800) { out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f)); }
+      else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < str.length) {
+        var c2 = str.charCodeAt(++i);
+        var cp = 0x10000 + (((c - 0xD800) << 10) | (c2 - 0xDC00));
+        out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+      } else { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f)); }
+    }
+    return new Uint8Array(out);
+  }
+
+  function hex8(n) {
+    var s = (n >>> 0).toString(16);
+    while (s.length < 8) s = "0" + s;
+    return s;
+  }
+
   function sha256Fallback(bytes) {
     var K = new Uint32Array([
       0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
@@ -812,26 +835,39 @@
       }
       h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0; h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
     }
-    function hex(n){ return (n>>>0).toString(16).padStart(8,"0"); }
-    return hex(h0)+hex(h1)+hex(h2)+hex(h3)+hex(h4)+hex(h5)+hex(h6)+hex(h7);
+    return hex8(h0)+hex8(h1)+hex8(h2)+hex8(h3)+hex8(h4)+hex8(h5)+hex8(h6)+hex8(h7);
   }
 
   function sha256Hex(text) {
-    var enc = new TextEncoder().encode(text);
+    var enc = utf8Bytes(text);
     if (window.crypto && crypto.subtle && window.isSecureContext) {
       try {
         return crypto.subtle.digest("SHA-256", enc).then(function (buf) {
-          return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-            return b.toString(16).padStart(2, "0");
-          }).join("");
+          var arr = new Uint8Array(buf);
+          var out = "";
+          for (var i = 0; i < arr.length; i++) {
+            var h = arr[i].toString(16);
+            out += h.length === 1 ? "0" + h : h;
+          }
+          return out;
         }).catch(function () {
           return sha256Fallback(enc);
         });
       } catch (e) {
-        return Promise.resolve(sha256Fallback(enc));
+        try { return Promise.resolve(sha256Fallback(enc)); } catch (e2) { /* fall through */ }
       }
     }
-    return Promise.resolve(sha256Fallback(enc));
+    try {
+      return Promise.resolve(sha256Fallback(enc));
+    } catch (e) {
+      // last resort: no Promise in very old browser
+      var _v, _ok = true;
+      try { _v = sha256Fallback(enc); } catch (err) { _ok = false; _v = err; }
+      return {
+        then: function (fn) { if (_ok) { try { _v = fn(_v); } catch (err) { _ok = false; _v = err; } } return this; },
+        catch: function (fn) { if (!_ok) { try { _v = fn(_v); _ok = true; } catch (err) { _v = err; } } return this; }
+      };
+    }
   }
 
   var panelBound = false;
@@ -856,12 +892,6 @@
       err.hidden = true;
 
       try {
-        if (typeof TextEncoder === "undefined") {
-          err.textContent = "Этот браузер слишком старый для проверки пароля. Откройте панель в современном браузере.";
-          err.hidden = false;
-          return;
-        }
-
         var user = $("#login-user").value.trim();
         var pass = $("#login-pass").value;
         if (submit) submit.disabled = true;
