@@ -177,11 +177,12 @@
 
 <!-- ---------- login ---------- -->
 <section class="auth-wrap" id="login-view">
-  <form class="auth-card" id="login-form" novalidate action="javascript:void(0)" onsubmit="return window.__adminSubmit ? window.__adminSubmit(event) : (window.__adminFallbackSubmit ? window.__adminFallbackSubmit(event) : false);">
+  <form class="auth-card" id="login-form" novalidate action="javascript:void(0)" onsubmit="return window.__adminLogin ? window.__adminLogin(event) : false;">
     <div class="auth-badge">Е</div>
     <h1>Админ-панель</h1>
     <p class="auth-sub">Вход для редактирования портфолио</p>
-    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix4</p>
+    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix5</p>
+    <p id="js-status" style="font-size:11px;color:#fbbf24;margin-top:-4px">JS ещё не запустился…</p>
 
     <div class="field">
       <label for="login-user">Логин</label>
@@ -192,7 +193,7 @@
       <input id="login-pass" name="password" type="password" autocomplete="current-password" required>
     </div>
 
-    <button class="btn btn-primary btn-block" type="submit" id="login-submit">Войти</button>
+    <button class="btn btn-primary btn-block" type="button" id="login-submit" onclick="if(window.__adminLogin){return window.__adminLogin(event);}else{var e=document.getElementById('login-error');if(e){e.textContent='Скрипт входа не загрузился (кэш). Нажмите Ctrl+Shift+R.';e.hidden=false;e.style.display='block';}return false;}">Войти</button>
     <p class="auth-error" id="login-error" role="alert" hidden></p>
     <a class="auth-back" href="index.html">← Вернуться на сайт</a>
   </form>
@@ -1036,12 +1037,14 @@
       var passEl=document.getElementById("login-pass");
       var user=(userEl?userEl.value:"").replace(/^\s+|\s+$/g,"");
       var pass=passEl?passEl.value:"";
-      var btn=document.getElementById("login-submit"); if(btn) btn.disabled=true;
+      var btn=document.getElementById("login-submit"); if(btn) { btn.disabled=true; btn.textContent='Проверяю...'; }
+      var errEl=document.getElementById("login-error"); if(errEl){ errEl.hidden=true; errEl.textContent=''; errEl.style.display='none'; }
       hashHex(pass, function(err, hash){
         try{
           if(err){ showErr("Ошибка проверки пароля: "+(err&&err.message?err.message:err)); return; }
           if(user.toLowerCase()===ADMIN_USER && hash===PASS_HASH){
             try{ sessionStorage.setItem(SESSION_KEY,"1"); }catch(e){}
+            showErr("Вход выполнен, открываю панель...");
             var loginView=document.getElementById("login-view");
             var panelView=document.getElementById("panel-view");
             if(loginView) loginView.hidden=true;
@@ -1057,12 +1060,14 @@
             showErr("Неверный логин или пароль");
             if(passEl){ passEl.value=""; try{ passEl.focus(); }catch(e){} }
           }
-        } finally { if(btn) btn.disabled=false; }
+        } finally { if(btn) { btn.disabled=false; btn.textContent='Войти'; } }
       });
     } catch(e){ showErr("Ошибка входа: "+(e&&e.message?e.message:e)); var btn=document.getElementById("login-submit"); if(btn) btn.disabled=false; }
     return false;
   }
   window.__adminFallbackSubmit = doLogin;
+  window.__adminLogin = doLogin;
+  try { var st=document.getElementById('js-status'); if(st){ st.textContent='JS загружен, вход готов.'; st.style.color='#4ade80'; } } catch(e){}
   var form=document.getElementById("login-form");
   if(!form) return;
   if(form.__adminBound) return;
