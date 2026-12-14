@@ -819,13 +819,17 @@
   function sha256Hex(text) {
     var enc = new TextEncoder().encode(text);
     if (window.crypto && crypto.subtle && window.isSecureContext) {
-      return crypto.subtle.digest("SHA-256", enc).then(function (buf) {
-        return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-          return b.toString(16).padStart(2, "0");
-        }).join("");
-      }).catch(function () {
-        return sha256Fallback(enc);
-      });
+      try {
+        return crypto.subtle.digest("SHA-256", enc).then(function (buf) {
+          return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+            return b.toString(16).padStart(2, "0");
+          }).join("");
+        }).catch(function () {
+          return sha256Fallback(enc);
+        });
+      } catch (e) {
+        return Promise.resolve(sha256Fallback(enc));
+      }
     }
     return Promise.resolve(sha256Fallback(enc));
   }
@@ -848,31 +852,41 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var err = $("#login-error");
+      var submit = $("#login-submit");
       err.hidden = true;
 
-      if (typeof TextEncoder === "undefined") {
-        err.textContent = "Этот браузер слишком старый для проверки пароля. Откройте панель в современном браузере.";
-        err.hidden = false;
-        return;
-      }
-
-      var user = $("#login-user").value.trim();
-      var pass = $("#login-pass").value;
-
-      sha256Hex(pass).then(function (hash) {
-        if (user.toLowerCase() === ADMIN_USER && hash === PASS_HASH) {
-          sessionStorage.setItem(SESSION_KEY, "1");
-          showPanel();
-        } else {
-          err.textContent = "Неверный логин или пароль";
+      try {
+        if (typeof TextEncoder === "undefined") {
+          err.textContent = "Этот браузер слишком старый для проверки пароля. Откройте панель в современном браузере.";
           err.hidden = false;
-          $("#login-pass").value = "";
-          $("#login-pass").focus();
+          return;
         }
-      }).catch(function () {
-        err.textContent = "Ошибка проверки пароля";
+
+        var user = $("#login-user").value.trim();
+        var pass = $("#login-pass").value;
+        if (submit) submit.disabled = true;
+
+        sha256Hex(pass).then(function (hash) {
+          if (user.toLowerCase() === ADMIN_USER && hash === PASS_HASH) {
+            sessionStorage.setItem(SESSION_KEY, "1");
+            showPanel();
+          } else {
+            err.textContent = "Неверный логин или пароль";
+            err.hidden = false;
+            $("#login-pass").value = "";
+            $("#login-pass").focus();
+          }
+        }).catch(function (ex) {
+          err.textContent = "Ошибка проверки пароля: " + (ex && ex.message ? ex.message : "неизвестная ошибка");
+          err.hidden = false;
+        }).then(function () {
+          if (submit) submit.disabled = false;
+        });
+      } catch (ex) {
+        if (submit) submit.disabled = false;
+        err.textContent = "Ошибка входа: " + (ex && ex.message ? ex.message : "неизвестная ошибка");
         err.hidden = false;
-      });
+      }
     });
   }
 
