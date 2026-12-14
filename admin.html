@@ -188,7 +188,7 @@ window.onerror=function(msg,src,line,col,err){
     <div class="auth-badge">Е</div>
     <h1>Админ-панель</h1>
     <p class="auth-sub">Вход для редактирования портфолио</p>
-    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix8</p>
+    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix9</p>
     <p id="js-status" style="font-size:11px;color:#fbbf24;margin-top:-4px">JS ещё не запустился…</p>
 
     <div class="field">
@@ -986,7 +986,7 @@ window.onerror=function(msg,src,line,col,err){
           var lv = document.getElementById("login-view");
           if (lv) { lv.hidden = true; lv.style.display='none'; }
           if (pv) { pv.hidden = false; pv.style.display='block'; }
-          if (editor) editor.innerHTML = '<div class="card"><h2>Ошибка панели</h2><p class="card-sub" style="color:#f87171">' + esc(String(e && (e.stack || e.message) || e)) + '</p><p class="card-sub">Нажмите Ctrl+Shift+R или откройте <a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=7">v=7</a></p></div>';
+          if (editor) editor.innerHTML = '<div class="card"><h2>Ошибка панели</h2><p class="card-sub" style="color:#f87171">' + esc(String(e && (e.stack || e.message) || e)) + '</p><p class="card-sub">Нажмите Ctrl+Shift+R или откройте <a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=9">v=7</a></p></div>';
         }
       }
     } catch (e) {
@@ -995,7 +995,8 @@ window.onerror=function(msg,src,line,col,err){
   }
 
   window.__adminSafeBoot = safeBoot;
-  // boot
+  // boot: always show login (no silent auto-login on page load)
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
   safeBoot();
 })();
 
@@ -1222,7 +1223,7 @@ window.onerror=function(msg,src,line,col,err){
   }
   window.__adminFallbackSubmit = doLogin;
   window.__adminLogin = doLogin;
-  try { var st=document.getElementById('js-status'); if(st){ st.textContent='JS загружен, вход готов (v7).'; st.style.color='#4ade80'; } } catch(e){}
+  try { var st=document.getElementById('js-status'); if(st){ st.textContent='JS загружен, вход готов (v9).'; st.style.color='#4ade80'; } } catch(e){}
   var form=document.getElementById("login-form");
   if(!form) return;
   if(form.__adminBound) return;
@@ -1230,22 +1231,6 @@ window.onerror=function(msg,src,line,col,err){
   form.addEventListener("submit", doLogin);
   var btn=document.getElementById("login-submit");
   if(btn && !btn.__adminBound){ btn.__adminBound=true; btn.addEventListener("click", function(ev){ if(form.__adminBound) return; doLogin(ev); }); }
-  // If already logged in but main renderer didn't run, reveal + render
-  try {
-    if (sessionStorage.getItem(SESSION_KEY) === "1") {
-      var loginView=document.getElementById("login-view");
-      var panelView=document.getElementById("panel-view");
-      if(panelView && panelView.hidden) { if(loginView){ loginView.hidden=true; loginView.style.display='none'; } panelView.hidden=false; panelView.style.display='block'; }
-      var tries0=0;
-      (function waitR(){
-        tries0++;
-        var fn = window.__adminShowPanel || (typeof showPanel === "function" ? showPanel : null);
-        if (fn) { try{ fn(); return; }catch(e){ try{ basicRender(); return; }catch(e2){} } }
-        if (tries0 < 15) { setTimeout(waitR, 200); return; }
-        try { basicRender(); } catch(e) {}
-      })();
-    }
-  } catch(e) {}
 })();
 </script>
 </body>
