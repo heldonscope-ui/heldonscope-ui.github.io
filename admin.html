@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238b5cf6'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3E%D0%95%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <style>
+  [hidden] { display: none !important; }
   .admin-body { min-height: 100vh; background: var(--bg); }
 
   /* ---- login ---- */
@@ -187,7 +188,7 @@ window.onerror=function(msg,src,line,col,err){
     <div class="auth-badge">Е</div>
     <h1>Админ-панель</h1>
     <p class="auth-sub">Вход для редактирования портфолио</p>
-    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix7</p>
+    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix8</p>
     <p id="js-status" style="font-size:11px;color:#fbbf24;margin-top:-4px">JS ещё не запустился…</p>
 
     <div class="field">
@@ -881,8 +882,10 @@ window.onerror=function(msg,src,line,col,err){
   var panelBound = false;
 
   function showPanel() {
-    $("#login-view").hidden = true;
-    $("#panel-view").hidden = false;
+    var lv = $("#login-view");
+    var pv = $("#panel-view");
+    lv.hidden = true; lv.style.display = "none";
+    pv.hidden = false; pv.style.display = "block";
     try {
       renderEditor();
       setStatus("Без изменений");
@@ -981,8 +984,8 @@ window.onerror=function(msg,src,line,col,err){
           var editor = document.getElementById("editor");
           var pv = document.getElementById("panel-view");
           var lv = document.getElementById("login-view");
-          if (lv) lv.hidden = true;
-          if (pv) pv.hidden = false;
+          if (lv) { lv.hidden = true; lv.style.display='none'; }
+          if (pv) { pv.hidden = false; pv.style.display='block'; }
           if (editor) editor.innerHTML = '<div class="card"><h2>Ошибка панели</h2><p class="card-sub" style="color:#f87171">' + esc(String(e && (e.stack || e.message) || e)) + '</p><p class="card-sub">Нажмите Ctrl+Shift+R или откройте <a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=7">v=7</a></p></div>';
         }
       }
@@ -1186,8 +1189,8 @@ window.onerror=function(msg,src,line,col,err){
             try{ sessionStorage.setItem(SESSION_KEY,"1"); }catch(e){}
             var loginView=document.getElementById("login-view");
             var panelView=document.getElementById("panel-view");
-            if(loginView) loginView.hidden=true;
-            if(panelView) panelView.hidden=false;
+            if(loginView){ loginView.hidden=true; loginView.style.display='none'; }
+            if(panelView){ panelView.hidden=false; panelView.style.display='block'; }
             var tries = 0;
             function tryRender() {
               tries++;
@@ -1232,7 +1235,7 @@ window.onerror=function(msg,src,line,col,err){
     if (sessionStorage.getItem(SESSION_KEY) === "1") {
       var loginView=document.getElementById("login-view");
       var panelView=document.getElementById("panel-view");
-      if(panelView && panelView.hidden) { if(loginView) loginView.hidden=true; panelView.hidden=false; }
+      if(panelView && panelView.hidden) { if(loginView){ loginView.hidden=true; loginView.style.display='none'; } panelView.hidden=false; panelView.style.display='block'; }
       var tries0=0;
       (function waitR(){
         tries0++;
