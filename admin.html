@@ -181,7 +181,7 @@
     <div class="auth-badge">Е</div>
     <h1>Админ-панель</h1>
     <p class="auth-sub">Вход для редактирования портфолио</p>
-    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix5</p>
+    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix6</p>
     <p id="js-status" style="font-size:11px;color:#fbbf24;margin-top:-4px">JS ещё не запустился…</p>
 
     <div class="field">
@@ -884,6 +884,9 @@
       panelBound = true;
     }
   }
+  window.__adminShowPanel = showPanel;
+  window.__adminRenderEditor = renderEditor;
+  window.__adminSave = save;
 
   function initLogin() {
     var form = $("#login-form");
@@ -970,6 +973,7 @@
     }
   }
 
+  window.__adminSafeBoot = safeBoot;
   // boot
   safeBoot();
 })();
@@ -1049,13 +1053,26 @@
             var panelView=document.getElementById("panel-view");
             if(loginView) loginView.hidden=true;
             if(panelView) panelView.hidden=false;
-            try { if(typeof showPanel === "function") showPanel(); } catch(e) {}
-            setTimeout(function(){
+            var tries = 0;
+            function tryRender() {
+              tries++;
+              var fn = window.__adminShowPanel || (typeof showPanel === "function" ? showPanel : null);
+              if (fn) {
+                try { fn(); return; } catch(e) {
+                  var editor=document.getElementById("editor");
+                  if(editor){
+                    editor.innerHTML='<div class="card"><h2>Вход выполнен, но панель не открылась</h2><p class="card-sub" style="color:#f87171">Ошибка: '+((e&&e.message)?e.message:e)+'</p><p class="card-sub">Сделайте скрин этого текста и пришлите мне. Можно также открыть <a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=6">v=6</a> после обновления.</p></div>';
+                  }
+                  return;
+                }
+              }
+              if (tries < 20) { setTimeout(tryRender, 200); return; }
               var editor=document.getElementById("editor");
               if(editor && !editor.innerHTML){
-                editor.innerHTML='<div class="card"><h2>Вход выполнен</h2><p class="card-sub">Основной скрипт панели не загрузился, но вход подтверждён. Откройте страницу заново по ссылке: <a href="https://heldonscope-ui.github.io/admin.html?v=4">admin.html?v=4</a> (или нажмите Ctrl+F5).</p></div>';
+                editor.innerHTML='<div class="card"><h2>Вход выполнен</h2><p class="card-sub">Основной скрипт панели не загрузился полностью. Обновите страницу: <a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=6">Открыть v=6</a></p></div>';
               }
-            }, 400);
+            }
+            tryRender();
           } else {
             showErr("Неверный логин или пароль");
             if(passEl){ passEl.value=""; try{ passEl.focus(); }catch(e){} }
