@@ -174,6 +174,12 @@
 </style>
 </head>
 <body class="admin-body">
+<script>
+window.__adminErrors=[];
+window.onerror=function(msg,src,line,col,err){
+  try{ window.__adminErrors.push(String(msg)+" @"+line+":"+col); var el=document.getElementById('js-status'); if(el){ el.style.color='#f87171'; el.textContent='JS ошибка: '+String(msg); } }catch(e){}
+};
+</script>
 
 <!-- ---------- login ---------- -->
 <section class="auth-wrap" id="login-view">
@@ -181,7 +187,7 @@
     <div class="auth-badge">Е</div>
     <h1>Админ-панель</h1>
     <p class="auth-sub">Вход для редактирования портфолио</p>
-    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix6</p>
+    <p id="build-ver" style="font-size:11px;color:var(--muted);margin-top:-6px">build 2026-12-14-fix7</p>
     <p id="js-status" style="font-size:11px;color:#fbbf24;margin-top:-4px">JS ещё не запустился…</p>
 
     <div class="field">
@@ -877,11 +883,15 @@
   function showPanel() {
     $("#login-view").hidden = true;
     $("#panel-view").hidden = false;
-    renderEditor();
-    setStatus("Без изменений");
+    try {
+      renderEditor();
+      setStatus("Без изменений");
+    } catch (e) {
+      var editor = document.getElementById("editor");
+      if (editor) editor.innerHTML = '<div class="card"><h2>Ошибка отображения</h2><p class="card-sub" style="color:#f87171;white-space:pre-wrap">' + esc(String(e && (e.stack || e.message) || e)) + '</p></div>';
+    }
     if (!panelBound) {
-      bindPanel();
-      panelBound = true;
+      try { bindPanel(); panelBound = true; } catch (e) { console.error(e); }
     }
   }
   window.__adminShowPanel = showPanel;
@@ -965,10 +975,18 @@
     }
     try {
       if (sessionStorage.getItem(SESSION_KEY) === "1") {
-        showPanel();
+        try {
+          showPanel();
+        } catch (e) {
+          var editor = document.getElementById("editor");
+          var pv = document.getElementById("panel-view");
+          var lv = document.getElementById("login-view");
+          if (lv) lv.hidden = true;
+          if (pv) pv.hidden = false;
+          if (editor) editor.innerHTML = '<div class="card"><h2>Ошибка панели</h2><p class="card-sub" style="color:#f87171">' + esc(String(e && (e.stack || e.message) || e)) + '</p><p class="card-sub">Нажмите Ctrl+Shift+R или откройте <a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=7">v=7</a></p></div>';
+        }
       }
     } catch (e) {
-      // sessionStorage may be unavailable
       try { initLogin(); } catch (e2) {}
     }
   }
@@ -985,10 +1003,9 @@
   var PASS_HASH = "e88e0220b4642c24a665aacedc851b1f7c4547dc6ae6695b6d9a436d8c3ebabd";
   var ADMIN_USER = "ilya";
   var SESSION_KEY = "eva-admin-ok";
+  var STORE_KEY = "eva-portfolio-data";
   function utf8Bytes(str) {
-    if (typeof TextEncoder !== "undefined") {
-      try { return new TextEncoder().encode(str); } catch (e) {}
-    }
+    if (typeof TextEncoder !== "undefined") { try { return new TextEncoder().encode(str); } catch (e) {} }
     var out = [];
     for (var i = 0; i < str.length; i++) {
       var c = str.charCodeAt(i);
@@ -1034,6 +1051,125 @@
     try { cb(null, sha256Fallback(enc)); } catch(e){ cb(e); }
   }
   function showErr(msg){ var el=document.getElementById("login-error"); if(el){ el.textContent=msg; el.hidden=false; el.style.display="block"; } }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+  function getData(){
+    var base = window.SITE_DATA || {};
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var saved = JSON.parse(raw);
+        var out = JSON.parse(JSON.stringify(base));
+        for (var k in saved) { if (saved[k] !== undefined && saved[k] !== null) out[k] = saved[k]; }
+        return out;
+      }
+    } catch(e) {}
+    return JSON.parse(JSON.stringify(base));
+  }
+  function setData(d){ try { localStorage.setItem(STORE_KEY, JSON.stringify(d)); return true; } catch(e){ return false; } }
+  function basicRender() {
+    var editor = document.getElementById('editor');
+    var tabs = document.getElementById('tabs');
+    if (!editor) return;
+    var data = getData();
+    var p = data.profile || {};
+    var about = (p.about || []).join("\n\n");
+    var skills = (data.skills || []).join(", ");
+    var projects = (data.projects || []);
+    if (tabs) {
+      tabs.innerHTML = '<span style="color:var(--muted);font-size:13px;padding:8px 0">Панель открыта (резервный режим). Полный редактор: <a href="https://heldonscope-ui.github.io/admin.html?v=7" target="_blank">открыть v=7</a></span>';
+    }
+    function inp(label, id, val, type, wide) {
+      return '<div class="field'+(wide?' wide':'')+'"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" type="'+(type||'text')+'" value="'+esc(val||'')+'"></div>';
+    }
+    function tarea(label, id, val, rows, wide) {
+      return '<div class="field'+(wide?' wide':'')+'"><label for="'+id+'">'+esc(label)+'</label><textarea id="'+id+'" rows="'+(rows||4)+'">'+esc(val||'')+'</textarea></div>';
+    }
+    var projectsHtml = projects.map(function(pr,i){
+      return '<div class="row-card"><div class="row-head"><span>ПРОЕКТ '+(i+1)+'</span><button type="button" class="mini" data-rm="'+i+'">×</button></div>'+
+        '<div class="form-grid">'+
+        inp('Название','bp_t_'+i,pr.title)+
+        inp('Ссылка','bp_l_'+i,pr.link)+
+        tarea('Описание','bp_d_'+i,pr.description,3,true)+
+        inp('Теги (через запятую)','bp_g_'+i,(pr.tags||[]).join(', '),'text',true)+
+        '</div></div>';
+    }).join('');
+
+    editor.innerHTML =
+      '<div class="card"><h2>Профиль</h2><div class="form-grid">'+
+      inp('Имя','bp_name',p.name)+
+      inp('Роль / должность','bp_role',p.role)+
+      inp('Слоган','bp_tagline',p.tagline,'text',true)+
+      inp('Статус или город','bp_location',p.location,'text',true)+
+      inp('Email','bp_email',p.email,'email')+
+      inp('Telegram (ник)','bp_tg',p.telegram)+
+      inp('Ссылка Telegram','bp_tgurl',p.telegramUrl)+
+      inp('GitHub (подпись)','bp_gh',p.github)+
+      inp('Ссылка GitHub','bp_ghurl',p.githubUrl)+
+      '</div></div>'+
+      '<div class="card"><h2>Обо мне</h2><p class="card-sub">Абзацы разделяйте пустой строкой.</p>'+
+      '<div class="form-grid">'+tarea('Текст','bp_about',about,8,true)+'</div></div>'+
+      '<div class="card"><h2>Навыки</h2><p class="card-sub">Через запятую.</p>'+
+      '<div class="field"><textarea id="bp_skills" rows="5">'+esc(skills)+'</textarea></div></div>'+
+      '<div class="card"><h2>Проекты</h2>'+projectsHtml+
+      '<button type="button" class="btn btn-ghost btn-small add-btn" id="bp_add">+ Добавить проект</button></div>'+
+      '<div class="card"><h2>Сохранение</h2><p class="card-sub">«Сохранить» — сохраняет в этом браузере. Для публикации на сайте используйте Telegram-бота (/publish) или откройте полную версию панели на этом же компьютере, где сохранён GitHub-токен.</p>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'+
+      '<button type="button" class="btn btn-primary" id="bp_save">Сохранить</button>'+
+      '<button type="button" class="btn btn-ghost" id="bp_export">Скачать data.js</button>'+
+      '<span class="json-msg" id="bp_msg"></span></div></div>';
+
+    function collect() {
+      var d = getData();
+      d.profile = d.profile || {};
+      d.profile.name = document.getElementById('bp_name').value;
+      d.profile.role = document.getElementById('bp_role').value;
+      d.profile.tagline = document.getElementById('bp_tagline').value;
+      d.profile.location = document.getElementById('bp_location').value;
+      d.profile.email = document.getElementById('bp_email').value;
+      d.profile.telegram = document.getElementById('bp_tg').value;
+      d.profile.telegramUrl = document.getElementById('bp_tgurl').value;
+      d.profile.github = document.getElementById('bp_gh').value;
+      d.profile.githubUrl = document.getElementById('bp_ghurl').value;
+      d.profile.about = document.getElementById('bp_about').value.split(/\n\s*\n/).map(function(s){return s.trim();}).filter(Boolean);
+      d.skills = document.getElementById('bp_skills').value.split(/[,\n]/).map(function(s){return s.trim();}).filter(Boolean);
+      var newProjects = [];
+      for (var i=0;i<(d.projects||[]).length;i++){
+        var t=document.getElementById('bp_t_'+i); if(!t) continue;
+        newProjects.push({
+          title: t.value,
+          description: (document.getElementById('bp_d_'+i)||{}).value || '',
+          tags: ((document.getElementById('bp_g_'+i)||{}).value||'').split(',').map(function(s){return s.trim();}).filter(Boolean),
+          link: (document.getElementById('bp_l_'+i)||{}).value || '#'
+        });
+      }
+      d.projects = newProjects;
+      return d;
+    }
+    function msg(t,ok){ var el=document.getElementById('bp_msg'); if(el){ el.textContent=t; el.className='json-msg '+(ok?'ok':'err'); } }
+    document.getElementById('bp_save').onclick = function(){
+      var d = collect();
+      if (setData(d)) msg('Сохранено в этом браузере.', true); else msg('Не удалось сохранить (localStorage недоступен).', false);
+    };
+    document.getElementById('bp_export').onclick = function(){
+      var d = collect();
+      var text = "window.SITE_DATA = " + JSON.stringify(d, null, 2) + ";\n";
+      var blob = new Blob([text], {type:'text/javascript;charset=utf-8'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'data.js';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    document.getElementById('bp_add').onclick = function(){
+      var d = collect();
+      d.projects = d.projects || [];
+      d.projects.push({title:'Новый проект', description:'', tags:[], link:'#'});
+      setData(d); basicRender();
+    };
+    var rmBtns = editor.querySelectorAll('[data-rm]');
+    for (var ri=0; ri<rmBtns.length; ri++) {
+      (function(btn){ btn.onclick = function(){ var d=collect(); d.projects.splice(parseInt(btn.getAttribute('data-rm'),10),1); setData(d); basicRender(); }; })(rmBtns[ri]);
+    }
+  }
+
   function doLogin(ev){
     if(ev && ev.preventDefault) { try{ ev.preventDefault(); }catch(e){} }
     try{
@@ -1048,7 +1184,6 @@
           if(err){ showErr("Ошибка проверки пароля: "+(err&&err.message?err.message:err)); return; }
           if(user.toLowerCase()===ADMIN_USER && hash===PASS_HASH){
             try{ sessionStorage.setItem(SESSION_KEY,"1"); }catch(e){}
-            showErr("Вход выполнен, открываю панель...");
             var loginView=document.getElementById("login-view");
             var panelView=document.getElementById("panel-view");
             if(loginView) loginView.hidden=true;
@@ -1059,17 +1194,17 @@
               var fn = window.__adminShowPanel || (typeof showPanel === "function" ? showPanel : null);
               if (fn) {
                 try { fn(); return; } catch(e) {
-                  var editor=document.getElementById("editor");
-                  if(editor){
-                    editor.innerHTML='<div class="card"><h2>Вход выполнен, но панель не открылась</h2><p class="card-sub" style="color:#f87171">Ошибка: '+((e&&e.message)?e.message:e)+'</p><p class="card-sub">Сделайте скрин этого текста и пришлите мне. Можно также открыть <a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=6">v=6</a> после обновления.</p></div>';
+                  try { basicRender(); showErr(""); return; } catch(e2) {
+                    var editor=document.getElementById("editor");
+                    if(editor){ editor.innerHTML='<div class="card"><h2>Вход выполнен, но панель не открылась</h2><p class="card-sub" style="color:#f87171;white-space:pre-wrap">Ошибка: '+esc(String((e&&(e.stack||e.message))? (e.stack||e.message) : e))+'</p><p class="card-sub">Ошибки JS: '+esc((window.__adminErrors||[]).join(' | '))+'</p></div>'; }
+                    return;
                   }
-                  return;
                 }
               }
-              if (tries < 20) { setTimeout(tryRender, 200); return; }
-              var editor=document.getElementById("editor");
-              if(editor && !editor.innerHTML){
-                editor.innerHTML='<div class="card"><h2>Вход выполнен</h2><p class="card-sub">Основной скрипт панели не загрузился полностью. Обновите страницу: <a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=6">Открыть v=6</a></p></div>';
+              if (tries < 15) { setTimeout(tryRender, 200); return; }
+              try { basicRender(); } catch(e) {
+                var editor=document.getElementById("editor");
+                if(editor && !editor.innerHTML){ editor.innerHTML='<div class="card"><h2>Вход выполнен</h2><p class="card-sub">Не удалось отрисовать панель автоматически.</p><p class="card-sub">Ошибки JS: '+esc(((window.__adminErrors&&window.__adminErrors.length)?window.__adminErrors.join(' | '):'нет'))+'</p><p class="card-sub"><a class="btn btn-primary btn-small" href="https://heldonscope-ui.github.io/admin.html?v=7">Открыть v=7</a></p></div>'; }
               }
             }
             tryRender();
@@ -1079,12 +1214,12 @@
           }
         } finally { if(btn) { btn.disabled=false; btn.textContent='Войти'; } }
       });
-    } catch(e){ showErr("Ошибка входа: "+(e&&e.message?e.message:e)); var btn=document.getElementById("login-submit"); if(btn) btn.disabled=false; }
+    } catch(e){ showErr("Ошибка входа: "+(e&&e.message?e.message:e)); var btn=document.getElementById("login-submit"); if(btn) { btn.disabled=false; btn.textContent='Войти'; } }
     return false;
   }
   window.__adminFallbackSubmit = doLogin;
   window.__adminLogin = doLogin;
-  try { var st=document.getElementById('js-status'); if(st){ st.textContent='JS загружен, вход готов.'; st.style.color='#4ade80'; } } catch(e){}
+  try { var st=document.getElementById('js-status'); if(st){ st.textContent='JS загружен, вход готов (v7).'; st.style.color='#4ade80'; } } catch(e){}
   var form=document.getElementById("login-form");
   if(!form) return;
   if(form.__adminBound) return;
@@ -1092,6 +1227,22 @@
   form.addEventListener("submit", doLogin);
   var btn=document.getElementById("login-submit");
   if(btn && !btn.__adminBound){ btn.__adminBound=true; btn.addEventListener("click", function(ev){ if(form.__adminBound) return; doLogin(ev); }); }
+  // If already logged in but main renderer didn't run, reveal + render
+  try {
+    if (sessionStorage.getItem(SESSION_KEY) === "1") {
+      var loginView=document.getElementById("login-view");
+      var panelView=document.getElementById("panel-view");
+      if(panelView && panelView.hidden) { if(loginView) loginView.hidden=true; panelView.hidden=false; }
+      var tries0=0;
+      (function waitR(){
+        tries0++;
+        var fn = window.__adminShowPanel || (typeof showPanel === "function" ? showPanel : null);
+        if (fn) { try{ fn(); return; }catch(e){ try{ basicRender(); return; }catch(e2){} } }
+        if (tries0 < 15) { setTimeout(waitR, 200); return; }
+        try { basicRender(); } catch(e) {}
+      })();
+    }
+  } catch(e) {}
 })();
 </script>
 </body>
